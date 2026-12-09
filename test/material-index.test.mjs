@@ -42,7 +42,8 @@ function pack(o = {}) {
 test('素材索引：一行只记原话，带标题与日期', () => {
   const line = materialIndexLine(pack(), { date: '2026-11-13' })
   assert.ok(line)
-  assert.ok(line.startsWith(`${MAT_PREFIX}BV1xx411c7mD `))
+  // 1.3.2 起前缀是 `mat:<来源>:<id>`，B 站就是 `mat:bili:<bvid>`，老形状不变。
+  assert.ok(line.startsWith(`${MAT_PREFIX}bili:BV1xx411c7mD `))
   const payload = JSON.parse(line.slice(line.indexOf(' ') + 1))
   assert.equal(payload.t, '这条视频说了什么')
   assert.equal(payload.d, '2026-11-13')

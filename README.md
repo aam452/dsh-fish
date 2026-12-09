@@ -242,6 +242,7 @@
 - **登录与 Cookie 隐私边界**：支持 **设置 → 大肥鱼 → B 站登录 → 手机扫码登录**（仅与 `passport.bilibili.com` 交换一次性 `qrcode_key`）或手动粘贴 Cookie。凭据仅以 `0600` 权限存在本机 `~/.dsh-fish/owner.json`，只发往 `api.bilibili.com`，运行日志自动脱敏为 `SESSDATA=***`。这份登录态**只用于读**：手动「看一眼」、醒来前刷站、安静刷都复用同一份（不带登录态时 B 站翻评论只回 3 条，1.0.6 起手动看已改，1.0.9 起定时那两条也改），不点赞、不评论。注意：**手动导出的全量备份含 `owner.json`，切勿随手发人**；自动备份与云备份默认擦空凭据。
 
 - **B 站登录态只发给 B 站自己**（1.2.0）：只打开 b23.tv、bili2233.cn、bilibili.com 的链接，别的主机一个请求都不发。
+- **别的工具读到的东西也能进记忆（1.3.2）**：B 站之外，你自己写的工具（一个刷别的站的 CLI、一个读 RSS 的插件……）只要按[素材契约](https://github.com/mochi-fish/dsh-fish/blob/main/docs/%E7%B4%A0%E6%9D%90%E5%A5%91%E7%BA%A6.md)返回，就能被她记住、以后翻得到、能引原话。做法是两步：① 在 `config.json` 的 `tools.sources` 登记 `{ name, kind, tool }`（哪个工具算一个来源、算事实/观点/虚构）；② 让工具按契约形状返回。插件只认**登记过**的工具，其它工具行为一个字都不变。仓库里不写任何具体工具名——名字都在你自己的配置里。
 
 ### 六、接一只别人养过的大肥鱼（交接单导入）
 
@@ -379,7 +380,7 @@
 lib/        插件本体，162 个模块。入口是 index.js，她看到的那段提示词在 persona.js，
             她唯一的写入口是 capture.js，四条禁令在 rules.js，默认值只在 settings.js，
             契约类型在 types.d.ts；浏览器那半边在 client.js（分片源码在 lib/client/）
-test/       299 个测试文件，node --test 直接跑，全量 4216 条
+test/       300 个测试文件，node --test 直接跑，全量 4225 条
 media/      README 与设置页用到的图
 scripts/    安装迁移与前端拼接脚本（fix-legacy-link.mjs、build-client.mjs）
 tools/      命令行自检（check-install.mjs，零依赖，插件没加载也能跑）

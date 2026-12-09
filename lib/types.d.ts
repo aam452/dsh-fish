@@ -190,7 +190,13 @@ export type FishConfig = Omit<RawDefaults, 'window' | 'owner' | 'self' | 'tools'
   window: TimeWindow
   owner: { pronoun: OwnerPronoun }
   self: { pronoun: SelfPronoun }
-  tools: { preset: string; restrict: boolean; allow: string[] }
+  tools: {
+    preset: string
+    restrict: boolean
+    allow: string[]
+    /** 外部工具 → 素材来源的登记：哪个工具算来源、算哪一类。 */
+    sources?: { name: string; kind: 'fact' | 'opinion' | 'fiction'; tool: string }[]
+  }
   proactive: Omit<RawDefaults['proactive'], 'sendTools' | 'toolKinds'> & {
     sendTools: string[]
     toolKinds: Record<string, ToolKind>
