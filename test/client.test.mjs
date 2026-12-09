@@ -1017,11 +1017,13 @@ test('手机窄屏：样式只在 600 以下的媒体查询里改，桌面那套
 // 2026-12-09（1.3.2）：素材来源登记
 // ---------------------------------------------------------------------------
 
-test('设置页有「素材来源」输入框，且按「工具名=来源名=类别」解析（1.3.2）', async () => {
+test('设置页有「素材来源」这张卡，且按「工具名=来源名=类别」解析（1.3.2）', async () => {
   const src = await readFile(CLIENT, 'utf8')
 
-  // 界面：插件页的工具卡里、处境句下面
-  assert.ok(src.includes("B 站之外，别的工具读到的东西也能进她的记忆"), '要有这一段说明')
+  // 界面：在「上网」页，标题就叫「素材来源（B 站之外）」——用户找它的时候想的是
+  // 「她还能从哪儿看东西」，不是「哪个工具放行了」，所以不放工具白名单那张卡里。
+  assert.ok(src.includes('素材来源（B 站之外）'), '要有一个能一眼看见的标题')
+  assert.ok(src.includes('B 站之外，别的工具读到的东西也能进她的记忆'), '要有这一段说明')
   assert.ok(src.includes('my_reader=douyin=观点'), '占位示例要能看懂格式')
   assert.ok(src.includes('value: toolsSourcesText'), '输入框要绑到草稿状态')
 
@@ -1031,10 +1033,11 @@ test('设置页有「素材来源」输入框，且按「工具名=来源名=类
   assert.ok(src.includes("const SOURCE_KINDS = ['fact', 'opinion', 'fiction']"))
   assert.ok(src.includes('事实: \'fact\''), '中文类别要认')
 
-  // 保存：跟白名单同一次提交，且写错时整份不存（不存半份配置）
-  assert.ok(src.includes('sources: sources.list'), '提交要把解析结果带上')
-  assert.ok(src.includes('素材来源这几行没写对'), '写错要当场说清第几行')
+  // 保存：它有自己的键，只提交 tools.sources——一次只改一组，
+  // 不带着白名单和 allowShrink 确认一起走。
+  assert.ok(src.includes("jpost('/config', { tools: { sources: parsed.list } })"), '只提交这一组')
+  assert.ok(src.includes('这几行没写对'), '写错要当场说清第几行')
 
   // 加载：把已存的来源回填成一行一条
-  assert.ok(src.includes('cfg.tools?.sources'), '读配置时要回填')
+  assert.ok(src.includes('sourcesToText(cfg.tools?.sources)'), '读配置时要回填')
 })

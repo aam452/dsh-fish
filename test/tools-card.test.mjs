@@ -267,9 +267,9 @@ test('收窄关着时填一个名字保存：回执不说「多看见 1 个工�
   await H.click('保存设置', toolsCard(H))
   const note = receipt(H)
   const post = H.calls.filter((c) => c.method === 'POST' && c.path === '/config').at(-1)
-  // 1.3.2 起这次提交也带 `sources`（素材来源，空数组 = 一个外部来源都不收），
-  // 所以整份 tools 的形状跟着多一项——断言的是「收窄关着 + 一个名字 + 没有来源」。
-  assert.deepEqual(post?.body?.tools, { restrict: false, allow: ['web_search'], sources: [] }, '前提：存的是收窄关着 + 一个名字')
+  // 1.3.2：素材来源挪到「上网」页、有自己的保存键，所以这条提交回到只有
+  // restrict + allow——一次只改一组，别让无关的键跟着走。
+  assert.deepEqual(post?.body?.tools, { restrict: false, allow: ['web_search'] }, '前提：存的是收窄关着 + 一个名字')
   assert.ok(!/多看见|少看见/.test(note), `收窄关着时白名单不限制她：${note}`)
   assert.match(note, /收窄关着/)
   noRenderErrors(H)
@@ -717,3 +717,30 @@ test('旧房检索：一条原文都没有时说明是空档案，不是坏了',
   noRenderErrors(H)
 })
 
+
+// ---------------------------------------------------------------------------
+// 2026-12-09（1.3.2）：素材来源是「上网」页里独立的一张卡
+// ---------------------------------------------------------------------------
+
+test('「上网」页有「素材来源」这张卡：真的挂出来，不只是源码里有字符串', async () => {
+  const H = mount(routesFor({ restrict: true, allow: ['web_search'] }))
+  await H.settle()
+  await H.click('上网')
+
+  const cards = H.find((n) => n.props?.className === 'card')
+  const card = cards.find((n) => H.textOf(n).startsWith('素材来源（B 站之外）'))
+  assert.ok(card, '「上网」页里要有一张标题就叫「素材来源（B 站之外）」的卡')
+  assert.match(H.textOf(card), /B 站之外，别的工具读到的东西也能进她的记忆/)
+
+  const box = H.find((n) => n.type === 'textarea', card).find((n) => String(n.props?.placeholder || '').includes('my_reader='))
+  assert.ok(box, '要有一只能填来源的输入框')
+  assert.equal(box.props.value, '', '默认空着（配置里没有来源）')
+
+  // 自己有保存键，只提交这一组
+  const btn = H.find((n) => n.type === 'button', card).find((n) => H.textOf(n).includes('保存来源'))
+  assert.ok(btn, '要有自己的「保存来源」按钮')
+  await H.click('保存来源', card)
+  const post = H.calls.filter((c) => c.method === 'POST' && c.path === '/config').at(-1)
+  assert.deepEqual(post?.body, { tools: { sources: [] } }, `只提交 tools.sources：${JSON.stringify(post?.body)}`)
+  noRenderErrors(H)
+})
