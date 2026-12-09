@@ -44,6 +44,36 @@ function Read-Manifest {
     return $text | ConvertFrom-Json
 }
 
+# The settings page ships as ONE file: the host loads package.json's `./client`
+# (lib/client.js) and never looks inside lib/client/. Those 14 shards are stitched
+# together by scripts/build-client.mjs, so a shard edit alone changes nothing.
+# Server-side lib/*.js needs no build at all -- it is imported as-is.
+# Run the stitch here so linking always leaves a consistent tree, the same way a
+# TypeScript plugin's install script compiles src/ -> lib/ first.
+function Build-ClientIfStale {
+    $out = Join-Path $ProjectRoot 'lib\client.js'
+    $shards = Get-ChildItem (Join-Path $ProjectRoot 'lib\client') -Filter *.js -ErrorAction SilentlyContinue
+    if (-not (Test-Path $out)) {
+        Write-Host '[link-install] lib/client.js missing; building ...'
+    } elseif ($shards) {
+        $newest = ($shards | Measure-Object -Property LastWriteTime -Maximum).Maximum
+        if ($newest -le (Get-Item $out).LastWriteTime) {
+            Write-Host '[link-install] client bundle is up to date (settings page)'
+            return
+        }
+        Write-Host '[link-install] settings-page shards changed; rebuilding lib/client.js ...'
+    } else {
+        return
+    }
+    Push-Location $ProjectRoot
+    try {
+        node scripts/build-client.mjs
+        if ($LASTEXITCODE -ne 0) { throw 'build-client failed' }
+    } finally {
+        Pop-Location
+    }
+}
+
 if (-not (Test-Path $ManifestPath)) {
     Write-Error "[link-install] profile not found: $ProfileDir (open DSH once to initialize it, then quit)"
     exit 1
@@ -84,6 +114,7 @@ $targetSpec = $null
 if ($Method -eq '1') {
     $spec = 'link:' + ($ProjectRoot.Replace('\', '/'))
     $targetSpec = $spec
+    Build-ClientIfStale
 } else {
     $targetSpec = $GithubSource
 }
@@ -91,7 +122,8 @@ if ($Method -eq '1') {
 if ($null -ne $installed) {
     if ($Method -eq '1' -and $installed -eq $targetSpec) {
         Write-Host "[link-install] already linked to this tree: $installed"
-        Write-Host '  Edit code, then restart DSH. Nothing to reinstall.'
+        Write-Host '  Edit lib/*.js, then restart DSH -- no rebuild, no reinstall.'
+        Write-Host '  Only lib/client/*.js needs the bundle step, and it just ran above.'
         exit 0
     }
     Write-Host "[link-install] $Plugin is already installed as: $installed"
