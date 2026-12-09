@@ -13,13 +13,14 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { registerIntakeHooks, sourceForTool, hasSecretMaterial } from '../lib/intake.js'
 import { readEvents } from '../lib/store.js'
 import { deriveSelf } from '../lib/derive.js'
+import { personaLine } from '../lib/persona.js'
 
 const TOOL = 'demo_read'
 
@@ -119,4 +120,57 @@ test('落进来的素材能被派生层认出来（带 source，key 仍是原样
   assert.ok(hit, '派生层要收得到这条')
   assert.equal(hit.source, 'demo')
   assert.equal(hit.title, '一件看得见的东西')
+}))
+
+// ---------------------------------------------------------------------------
+// 2026-12-10：跟 B 站同一层级（用户定的口径）
+//
+// B 站进身份文档靠的是 `voice` 事件（评论区里别人的一句话 → 「你读到的一句话」），
+// 那条路**不看 anchor 开关**；`mat:` / `looked:` 两条只在 anchor 打开时才进身份段。
+// 抖音原来只落了 `mat:`，等于比 B 站少一条路——这一条把它钉住。
+// ---------------------------------------------------------------------------
+
+const voiced = (key = 'v-1') => JSON.stringify({
+  dshFishMaterial: 1,
+  source: 'demo',
+  key,
+  title: '一件看得见的东西',
+  // 赞数过 VOICE_MIN_LIKE（800）才走 'liked' 那条确定分支；
+  // 没有赞数是 25% 随机，测试会飘。
+  quotes: [{ text: '这句话是原话，一个字都不改。', by: '某人', like: 1200 }],
+})
+
+test('外部来源也留一句「读到的话」：进身份文档，不看 anchor', withRoot(async ({ root, fire }) => {
+  await fire(voiced('v-1'))
+  const { events } = await readEvents(root)
+  const voice = events.find((e) => e.type === 'voice')
+  assert.ok(voice, '要落一条 voice 事件（跟 B 站同一条路）')
+  assert.equal(voice.text, '这句话是原话，一个字都不改。')
+  assert.equal(String(voice.refs?.[0] ?? ''), 'v-1', 'refs 指向那条素材，星图靠它连回来')
+
+  const model = deriveSelf(events)
+  assert.ok(model.freshVoice, '派生层要挑得出「这次摆在眼前的那一句」')
+
+  const doc = personaLine(model, { anchor: false })
+  assert.match(doc, /## 你读到的一句话/, 'anchor 关着也要有这一段')
+  assert.match(doc, /这句话是原话，一个字都不改。/)
+  assert.match(doc, /陌生人在评论区写的/, '要说清这是别人说的，不是她说的')
+}))
+
+test('出身的开关跟 B 站共用同一个：关掉就不再留', withRoot(async ({ root, fire }) => {
+  const cfgPath = join(root, 'config.json')
+  const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'))
+  cfg.browse = { voices: false }
+  writeFileSync(cfgPath, JSON.stringify(cfg))
+  await fire(voiced('v-2'))
+  const { events } = await readEvents(root)
+  assert.equal(events.filter((e) => e.type === 'voice').length, 0, 'browse.voices 关着就不留')
+  assert.ok(events.some((e) => String(e.text ?? '').startsWith('mat:')), '素材索引仍然照记')
+}))
+
+test('同一条素材只留一句：重跑不会把她眼前那句换掉', withRoot(async ({ root, fire }) => {
+  await fire(voiced('v-3'))
+  await fire(voiced('v-3'))
+  const { events } = await readEvents(root)
+  assert.equal(events.filter((e) => e.type === 'voice').length, 1)
 }))
