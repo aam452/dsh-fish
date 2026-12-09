@@ -267,7 +267,9 @@ test('收窄关着时填一个名字保存：回执不说「多看见 1 个工�
   await H.click('保存设置', toolsCard(H))
   const note = receipt(H)
   const post = H.calls.filter((c) => c.method === 'POST' && c.path === '/config').at(-1)
-  assert.deepEqual(post?.body?.tools, { restrict: false, allow: ['web_search'] }, '前提：存的是收窄关着 + 一个名字')
+  // 1.3.2 起这次提交也带 `sources`（素材来源，空数组 = 一个外部来源都不收），
+  // 所以整份 tools 的形状跟着多一项——断言的是「收窄关着 + 一个名字 + 没有来源」。
+  assert.deepEqual(post?.body?.tools, { restrict: false, allow: ['web_search'], sources: [] }, '前提：存的是收窄关着 + 一个名字')
   assert.ok(!/多看见|少看见/.test(note), `收窄关着时白名单不限制她：${note}`)
   assert.match(note, /收窄关着/)
   noRenderErrors(H)

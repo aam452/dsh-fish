@@ -10,6 +10,7 @@
 
 - [认人判据](认人判据.md)：哪条会话算她、桥来信怎么认。
 - [素材契约](素材契约.md)：第三方工具返回的内容怎么进她的记忆。
+- [我们的改动](我们的改动.md)：**这个 fork 自己改了什么、为什么改、上游同步时注意什么**。改下面这些之前先看那一页。
 - [troubleshooting](troubleshooting.md)：常见故障排查。
 - 压力面板设计与回测：`session-pressure-design-v1.1.md`、`session-pressure-ui-v0.3.md`、`composite-pressure-v0.1.md`、`composite-pressure-v0.2.md`、`pressure-backtest-v0.1.md`、`session-capacity-advice-v0.1.md`、`tool-retention-diagnostics-v2.md`。
 
